@@ -25,6 +25,8 @@ _TOKEN_DESCRIPTIONS = {
     TokenType.RPAREN: "')'",
     TokenType.DOT: "'.'",
     TokenType.EOF: "end of file",
+    TokenType.MOD: "'MOD'",
+    TokenType.PRINT: "'PRINT'",
 }
 
 
@@ -177,7 +179,7 @@ class Parser:
         result = self.power()
         while (
             self._current_token.type_ == TokenType.OPERATOR
-            and self._current_token.value in ("*", "/")
+            and self._current_token.value in ("*", "/", "mod")
         ):
             token = self._current_token
             self._advance()

@@ -67,9 +67,31 @@ class Assign(Node):
         return f"Assign (`{self.left}`, `{self.right}`)"
 
 
+class Mod(Node):
+    def __init__(self, left: Node, token: Token, right: Node):
+        self.left = left
+        self.token = token
+        self.right = right
+
+    def __str__(self) -> str:
+        return f"Mod (`{self.left}`, `{self.right}`)"
+
+
+class Print(Node):
+    def __init__(self, token: Token, what_to_print: Node):
+        self.token = token
+        self.what_to_print = what_to_print
+
+    def __str__(self) -> str:
+        return f"PRINT (`{self.token}`, `{self.what_to_print}`)"
+
+
 class Compound(Node):
     def __init__(self):
         self.children: list[Node] = []
+
+    def __str__(self):
+        return ", ".join([str(c) for c in self.children])
 
 
 class NoOp(Node):

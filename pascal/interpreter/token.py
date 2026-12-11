@@ -13,6 +13,8 @@ class TokenType(Enum):
     ASSIGN = auto()
     SEMI = auto()
     DOT = auto()
+    MOD = auto()
+    PRINT = auto()
 
 
 class Token:

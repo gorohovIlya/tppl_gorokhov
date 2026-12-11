@@ -73,6 +73,16 @@ class Interpreter(NodeVisitor):
                         node.op.column,
                     )
                 return result
+            case "mod":
+                try:
+                    result = left % right
+                    return result
+                except ZeroDivisionError:
+                    raise PascalRuntimeError(
+                        "division by zero",
+                        node.op.line,
+                        node.op.column,
+                    ) from None
             case _:
                 raise ValueError(f"invalid operator {node.op.value!r}")
 
@@ -104,6 +114,7 @@ class Interpreter(NodeVisitor):
         self.scopes = [{}]
         tree = self.parser.parse(code)
         self._execute_compound(tree, new_scope=False)
+        print(tree)
         return self.scopes[0]
 
     def visit_compound(self, node: Compound):

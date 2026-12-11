@@ -2,6 +2,7 @@ from .errors import LexicalError
 from .token import Token, TokenType
 
 OPERATORS = "+-*/^"
+MOD = "mod"
 RESERVED_KEYWORDS = {
     "BEGIN": TokenType.BEGIN,
     "END": TokenType.END,
@@ -88,6 +89,8 @@ class Lexer:
             self.forward()
 
         value = self._text[start : self._pos]
+        if value.lower() == "mod":
+            return Token(TokenType.OPERATOR, "mod", line, column, start)
         token_type = RESERVED_KEYWORDS.get(value.upper(), TokenType.ID)
         return Token(token_type, value, line, column, start)
 
