@@ -58,12 +58,12 @@ class SerialBackend:
         self, port: str, baudrate: int = 115200, led_limit: int = HARDWARE_LED_COUNT
     ):
         self.led_limit = led_limit
-        self.ser = serial.Serial(port=port, baudrate=baudrate, timeout=1)
-        time.sleep(0.2)
+        self.ser = serial.Serial(port=port, baudrate=baudrate, timeout=2.5)
         ready = self.ser.readline().decode("utf-8").strip()
         if ready and ready != "READY":
             self.ser.close()
             raise RuntimeError(f"Ожидался READY от устройства, получено: {ready!r}")
+        self.ser.timeout = 1.0
         self.leds: list[LedState] = []
 
     def init_leds(self, count: int):
@@ -82,6 +82,8 @@ class SerialBackend:
         padding = "000000" * (self.led_limit - len(self.leds))
         self.ser.write(f"F{active}{padding}\n".encode("utf-8"))
         response = self.ser.readline().decode("utf-8").strip()
+        if response == "READY":
+            response = self.ser.readline().decode("utf-8").strip()
         if response != "OK":
             raise RuntimeError(f"Ошибка отправки кадра: {response!r}")
 
