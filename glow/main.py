@@ -54,7 +54,10 @@ class SimulationBackend:
 
 
 class SerialBackend:
-    def __init__(self, port: str, baudrate: int = 115200):
+    def __init__(
+        self, port: str, baudrate: int = 115200, led_limit: int = HARDWARE_LED_COUNT
+    ):
+        self.led_limit = led_limit
         self.ser = serial.Serial(port=port, baudrate=baudrate, timeout=1)
         time.sleep(0.2)
         ready = self.ser.readline().decode("utf-8").strip()
@@ -64,9 +67,9 @@ class SerialBackend:
         self.leds: list[LedState] = []
 
     def init_leds(self, count: int):
-        if count > HARDWARE_LED_COUNT:
+        if count > self.led_limit:
             raise RuntimeError(
-                f"Устройство поддерживает максимум {HARDWARE_LED_COUNT} светодиодов (запрошено: {count})"
+                f"Устройство поддерживает максимум {self.led_limit} светодиодов (запрошено: {count})"
             )
         self.leds = [LedState() for _ in range(count)]
         self._send_frame()
@@ -76,7 +79,7 @@ class SerialBackend:
 
     def _send_frame(self):
         active = "".join(led.to_hex_with_brightness() for led in self.leds)
-        padding = "000000" * (HARDWARE_LED_COUNT - len(self.leds))
+        padding = "000000" * (self.led_limit - len(self.leds))
         self.ser.write(f"F{active}{padding}\n".encode("utf-8"))
         response = self.ser.readline().decode("utf-8").strip()
         if response != "OK":
