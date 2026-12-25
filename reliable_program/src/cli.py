@@ -106,6 +106,7 @@ def main():
             q_1,
             stop_event,
             stats_1,
+            [(-50.0, 100.0), (500, 1500)],
         ),
     )
     writer_2 = Thread(
