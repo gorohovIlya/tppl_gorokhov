@@ -89,7 +89,7 @@ def main():
         help="Время сбора в секундах (по умолчанию 60)",
     )
     args = parser.parse_args()
-
+    print("Сбор данных...")
     hosts = ["95.163.237.76", "84.237.21.36"]
     port_temp, port_acc = 5123, 5124
     connections_per_server = 4
