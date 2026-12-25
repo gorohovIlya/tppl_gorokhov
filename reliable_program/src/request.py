@@ -1,9 +1,12 @@
+import logging
 import socket
 import struct
 from queue import Queue
 from threading import Event
 
 from .stats import Stats
+
+logger = logging.getLogger(__name__)
 
 
 class Request:
@@ -68,7 +71,8 @@ class Request:
                 pass
             self.sock = None
 
-    def _call_date_temp_press(self) -> None:
+    def _poll(self, expected_size: int, fmt: str) -> None:
+        pack_num = 0
         while not self.stop_event.is_set():
             try:
                 self._connect()
@@ -76,43 +80,34 @@ class Request:
                     if self.sock is None:
                         raise ConnectionError("Не задан сокет")
                     self.sock.sendall(b"get")
-                    packet = self._recv_exact(15)
+                    packet = self._recv_exact(expected_size)
+                    pack_num += 1
                     self.stats.inc_received()
 
-                    if len(packet) != 15 or sum(packet[:-1]) % 256 != packet[-1]:
-                        raise ValueError("Ошибка контрольной суммы или размера пакета")
+                    if len(packet) != expected_size:
+                        raise ValueError(
+                            f"Пакет {pack_num}: Ожидается {expected_size}, получено {len(packet)}"
+                        )
+                    if sum(packet[:-1]) % 256 != packet[-1]:
+                        raise ValueError(
+                            f"Пакет {pack_num}: Ошибка контрольной суммы ({sum(packet[:-1]) % 256} != {packet[-1]})"
+                        )
 
                     self.stats.inc_valid()
-                    ts, temp, press = struct.unpack(">Qfh", packet[:-1])
-                    self.q.put((ts, temp, press))
-            except Exception:
+                    unpacked = struct.unpack(fmt, packet[:-1])
+                    self.q.put(unpacked)
+            except Exception as e:
+                logger.error("[Port %s] %s", self.port, e)
                 self._close()
                 self.stop_event.wait(0.2)
             finally:
                 self._close()
+
+    def _call_date_temp_press(self) -> None:
+        self._poll(expected_size=15, fmt=">Qfh")
 
     def _call_acc(self) -> None:
-        while not self.stop_event.is_set():
-            try:
-                self._connect()
-                while not self.stop_event.is_set():
-                    if self.sock is None:
-                        raise ConnectionError("Не задан сокет")
-                    self.sock.sendall(b"get")
-                    packet = self._recv_exact(21)
-                    self.stats.inc_received()
-
-                    if len(packet) != 21 or sum(packet[:-1]) % 256 != packet[-1]:
-                        raise ValueError("Ошибка контрольной суммы или размера пакета")
-
-                    self.stats.inc_valid()
-                    ts, acc_x, acc_y, acc_z = struct.unpack(">Qiii", packet[:-1])
-                    self.q.put((ts, acc_x, acc_y, acc_z))
-            except Exception:
-                self._close()
-                self.stop_event.wait(0.2)
-            finally:
-                self._close()
+        self._poll(expected_size=21, fmt=">Qiii")
 
     def __call__(self):
         return self.mapping[self.port]()
